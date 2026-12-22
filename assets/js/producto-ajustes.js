@@ -55,6 +55,35 @@
     return '/' + value.replace(/^(\.\/)+/, '').replace(/^(\.\.\/)+/, '');
   }
 
+
+  // Un único resultado público por fórmula ProSeries, incluso con catálogos anteriores.
+  function pacSearchEntries(entries) {
+    const groups = {"proseries-holistic":{"nombre":"Alimento para Perro Holistic - ProSeries","slug":"alimento-para-perro-holistic-proseries","ids":["proseries-holistic_2,72 kg","alimento-para-perro-holistic-proseries-2-72kg","proseries-holistic_12,9 kg","alimento-para-perro-holistic-proseries-12-9kg"]},"proseries-puppy":{"nombre":"Alimento para Perro Puppy - ProSeries","slug":"alimento-para-perro-puppy-proseries","ids":["proseries-puppy_2,72 kg","alimento-para-perro-puppy-proseries-2-72kg","proseries-puppy_12,9 kg","alimento-para-perro-puppy-proseries-12-9kg"]},"proseries-maintenance":{"nombre":"Alimento para Perro Maintenance - ProSeries","slug":"alimento-para-perro-maintenance-proseries","ids":["proseries-maintenance_2,72 kg","alimento-para-perro-maintenance-proseries-2-72kg","proseries-maintenance_12,9 kg","alimento-para-perro-maintenance-proseries-12-9kg"]},"proseries-control-peso":{"nombre":"Alimento para Perro Control de Peso - ProSeries","slug":"alimento-para-perro-control-peso-proseries","ids":["proseries-control-peso_2,72 kg","alimento-para-perro-control-peso-proseries-2-72kg","proseries-control-peso_12,9 kg","alimento-para-perro-control-peso-proseries-12-9kg"]},"proseries-performance":{"nombre":"Alimento para Perro Performance - ProSeries","slug":"alimento-para-perro-performance-proseries","ids":["proseries-performance_2,72 kg","alimento-para-perro-performance-proseries-2-72kg","proseries-performance_12,9 kg","alimento-para-perro-performance-proseries-12-9kg"]}};
+    const byId = new Map();
+    for (const [group, info] of Object.entries(groups)) {
+      for (const id of [group, info.slug, ...info.ids]) byId.set(id, group);
+    }
+    const result = new Map();
+    for (const [id, p] of entries) {
+      if (!p || !p.nombre) continue;
+      const group = byId.get(id) || byId.get(p.slug) ||
+        (groups[p.grupoVariante] ? p.grupoVariante : null);
+      if (!group) { result.set(id, p); continue; }
+      const info = groups[group];
+      const old = result.get(group);
+      const rawPrice = Number(p.precioNum ?? String(p.precio || '').replace(/[^0-9]/g, ''));
+      const price = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : Infinity;
+      const options = Array.isArray(p.variantes) ? p.variantes : [];
+      const prices = [price, ...options.map(v => Number(v.precioNum ?? String(v.precio || '').replace(/[^0-9]/g, ''))).filter(n => Number.isFinite(n) && n > 0)];
+      const minPrice = Math.min(old?.precioNum || Infinity, ...prices);
+      const base = p.proseriesPeso && options.length ? p : old || p;
+      result.set(group, {...base, nombre:info.nombre, slug:info.slug,
+        precioNum:minPrice, precio:Number.isFinite(minPrice) ? '$'+minPrice.toLocaleString('es-CL') : base.precio,
+        proseriesPeso:true, proseriesOculta:false, searchFormats:'2,72 kg 12,9 kg'});
+    }
+    return Array.from(result.entries());
+  }
+
   window.runSearch = function runSearch(query) {
     const drop = document.getElementById('nav-drop');
     if (!drop) return;
@@ -67,7 +96,7 @@
       return;
     }
 
-    const matches = getCatalogEntries()
+    const matches = pacSearchEntries(getCatalogEntries())
       .filter(([id, product]) => {
         if (String(id).startsWith('pack-') || /^Pack\b/i.test(String(product?.nombre || ''))) {
           return false;
@@ -80,6 +109,7 @@
           product?.audience,
           product?.descripcion,
           product?.ingredientes,
+          product?.searchFormats,
           id
         ].filter(Boolean).join(' '));
 
@@ -98,7 +128,7 @@
         ? product.variantes[0]?.imagenes?.[0] || ''
         : Array.isArray(product?.imagenes) ? product.imagenes[0] || '' : '';
       const image = resolveSearchImagePath(rawImage);
-      const slug = getProductSlug(id);
+      const slug = product.proseriesPeso ? product.slug : getProductSlug(id);
       const price = product?.precio || product?.precioTexto || product?.precioDisplay || '';
       const name = product?.nombre || id;
 
@@ -109,7 +139,7 @@
           </div>
           <div>
             <div class="s-nombre">${name}</div>
-            ${price ? `<div class="s-precio">${price}</div>` : ''}
+            ${price ? `<div class="s-precio">${product.proseriesPeso ? 'Desde ' : ''}${price}</div>` : ''}
           </div>
         </a>`;
     }).join('');

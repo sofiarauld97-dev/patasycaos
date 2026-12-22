@@ -783,7 +783,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 <script src="/cart.js?v=20260902-img-final"></script>
 <script src="/assets/js/site.js"></script>
-<script src="/products-data.js?v=ofertas-20260914"></script>
+<script src="/products-data.js?v=20261222-buscador"></script>
 
 <!-- Visibilidad del catálogo SOLO en tienda.html: no altera products-data.js ni productos.json. -->
 <script id="pac-tienda-productos-ocultos">
@@ -898,21 +898,49 @@ function imagenCarritoDesdeProducto(src) {
 }
 
 </script>
-<script src="/product-slugs.js"></script>
+<script src="/product-slugs.js?v=20261222-buscador"></script>
 <script>
 /* ── NAV & MENU ── */
+// Un único resultado público por fórmula ProSeries, incluso con catálogos anteriores.
+function pacSearchEntries(entries) {
+  const groups = {"proseries-holistic":{"nombre":"Alimento para Perro Holistic - ProSeries","slug":"alimento-para-perro-holistic-proseries","ids":["proseries-holistic_2,72 kg","alimento-para-perro-holistic-proseries-2-72kg","proseries-holistic_12,9 kg","alimento-para-perro-holistic-proseries-12-9kg"]},"proseries-puppy":{"nombre":"Alimento para Perro Puppy - ProSeries","slug":"alimento-para-perro-puppy-proseries","ids":["proseries-puppy_2,72 kg","alimento-para-perro-puppy-proseries-2-72kg","proseries-puppy_12,9 kg","alimento-para-perro-puppy-proseries-12-9kg"]},"proseries-maintenance":{"nombre":"Alimento para Perro Maintenance - ProSeries","slug":"alimento-para-perro-maintenance-proseries","ids":["proseries-maintenance_2,72 kg","alimento-para-perro-maintenance-proseries-2-72kg","proseries-maintenance_12,9 kg","alimento-para-perro-maintenance-proseries-12-9kg"]},"proseries-control-peso":{"nombre":"Alimento para Perro Control de Peso - ProSeries","slug":"alimento-para-perro-control-peso-proseries","ids":["proseries-control-peso_2,72 kg","alimento-para-perro-control-peso-proseries-2-72kg","proseries-control-peso_12,9 kg","alimento-para-perro-control-peso-proseries-12-9kg"]},"proseries-performance":{"nombre":"Alimento para Perro Performance - ProSeries","slug":"alimento-para-perro-performance-proseries","ids":["proseries-performance_2,72 kg","alimento-para-perro-performance-proseries-2-72kg","proseries-performance_12,9 kg","alimento-para-perro-performance-proseries-12-9kg"]}};
+  const byId = new Map();
+  for (const [group, info] of Object.entries(groups)) {
+    for (const id of [group, info.slug, ...info.ids]) byId.set(id, group);
+  }
+  const result = new Map();
+  for (const [id, p] of entries) {
+    if (!p || !p.nombre) continue;
+    const group = byId.get(id) || byId.get(p.slug) ||
+      (groups[p.grupoVariante] ? p.grupoVariante : null);
+    if (!group) { result.set(id, p); continue; }
+    const info = groups[group];
+    const old = result.get(group);
+    const rawPrice = Number(p.precioNum ?? String(p.precio || '').replace(/[^0-9]/g, ''));
+    const price = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : Infinity;
+    const options = Array.isArray(p.variantes) ? p.variantes : [];
+    const prices = [price, ...options.map(v => Number(v.precioNum ?? String(v.precio || '').replace(/[^0-9]/g, ''))).filter(n => Number.isFinite(n) && n > 0)];
+    const minPrice = Math.min(old?.precioNum || Infinity, ...prices);
+    const base = p.proseriesPeso && options.length ? p : old || p;
+    result.set(group, {...base, nombre:info.nombre, slug:info.slug,
+      precioNum:minPrice, precio:Number.isFinite(minPrice) ? '$'+minPrice.toLocaleString('es-CL') : base.precio,
+      proseriesPeso:true, proseriesOculta:false, searchFormats:'2,72 kg 12,9 kg'});
+  }
+  return Array.from(result.entries());
+}
+
 function runSearch(q) {
   const drop = document.getElementById('nav-drop');
   if (!drop) return;
   if (!q.trim()) { drop.innerHTML=''; drop.style.display='none'; return; }
   const prods = typeof productos !== 'undefined' ? productos : {};
   const q2 = q.toLowerCase();
-  const matches = Object.entries(prods).filter(([id,p])=>!p?.proseriesOculta&&!String(id).startsWith('pack-')&&!/^Pack\b/i.test(String(p?.nombre||''))&&p && p.nombre && (p.nombre.toLowerCase().includes(q2)||(p.descripcion||'').toLowerCase().includes(q2))).slice(0,6);
+  const matches = pacSearchEntries(Object.entries(prods)).filter(([id,p])=>!p?.proseriesOculta&&!String(id).startsWith('pack-')&&!/^Pack\b/i.test(String(p?.nombre||''))&&p && p.nombre && (p.nombre.toLowerCase().includes(q2)||(p.descripcion||'').toLowerCase().includes(q2)||(p.searchFormats||'').toLowerCase().includes(q2))).slice(0,6);
   if (!matches.length) { drop.innerHTML='<p class="s-empty">Sin resultados</p>'; drop.style.display='block'; return; }
   drop.innerHTML = matches.map(([id,p])=>{
-    const img = p.variantes ? p.variantes[0].imagenes[0] : (p.imagenes ? p.imagenes[0] : '');
-    const ph = p.variantes ? p.variantes[0].placeholders[0] : (p.placeholders ? p.placeholders[0] : '🐾');
-    return `<a class="s-item" href="${productoUrl(id)}"><div class="s-img">${img?'<img src="'+img+'" style="width:100%;height:100%;object-fit:cover">':ph}</div><div><div class="s-nombre">${p.nombre}</div><div class="s-precio">${p.proseriesPeso ? 'Desde ' : ''}${p.precio}</div></div></a>`;
+    const img = p.variantes ? p.variantes[0]?.imagenes?.[0] : (p.imagenes ? p.imagenes[0] : '');
+    const ph = p.variantes ? p.variantes[0]?.placeholders?.[0] || '🐾' : (p.placeholders ? p.placeholders[0] : '🐾');
+    return `<a class="s-item" href="${p.proseriesPeso ? '/productos/'+encodeURIComponent(p.slug) : productoUrl(id)}"><div class="s-img">${img?'<img src="'+img+'" style="width:100%;height:100%;object-fit:cover">':ph}</div><div><div class="s-nombre">${p.nombre}</div><div class="s-precio">${p.proseriesPeso ? 'Desde ' : ''}${p.precio}</div></div></a>`;
   }).join('');
   drop.style.display='block';
 }
@@ -2360,7 +2388,7 @@ if (params.get('cat') === 'Cyber') {
   }
 })();
 </script>
-<script src="/product-slugs.js"></script>
+<script src="/product-slugs.js?v=20261222-buscador"></script>
 </body>
 </html>
 
