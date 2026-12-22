@@ -1483,9 +1483,22 @@ function generarTarjetas() {
     return true;
   }
 
+  // Vitrina: solo dejamos visibles los agotados de reposicion habitual.
+  // No se modifican productos, fichas, buscador ni inventario.
+  const AGOTADOS_VISIBLES = new Set([
+    'red-oak-high-performance-15kg',
+    'proseries-holistic',
+    'proseries-puppy',
+    'proseries-maintenance',
+    'proseries-control-peso',
+    'proseries-performance',
+    'fit-formula-gato-adulto-2kg',
+    'arena-sanitaria-turbo-clean-4kg'
+  ]);
   let lista = idsOrdenados
     .map(id => ({ id, p: productos[id] }))
-    .filter(({ id, p }) => productoCoincideFiltros(id, p));
+    .filter(({ id, p }) => productoCoincideFiltros(id, p))
+    .filter(({ id }) => checkStockCard(id, stock) || AGOTADOS_VISIBLES.has(id));
   // ORDEN EDITORIAL MANUAL definido por Patas & Caos.
   // La única regla que se antepone es stock: disponibles primero y agotados al final.
   // Dentro de ambos grupos se respeta exactamente este mismo orden.
