@@ -23,6 +23,8 @@ const PRODUCT_SLUGS = {
   "colagepet-donut-carne": "donut-colagepet-xl-carne",
   "rascador-maxi-caja-de-leche---brnx": "rascador-maxi-caja-de-leche-brnx",
   "collar-isabelino-donut-rosada---talla-s": "collar-isabelino-donut-rosada-talla-s",
+  "collar-isabelino-donut-dinosaurios-talla-m": "collar-isabelino-donut-dinosaurios-talla-m",
+  "collar-isabelino-donut-flamencos-talla-m": "collar-isabelino-donut-flamencos-talla-m",
   "pelota-snack-interactiva_Roja": "pelota-snack-interactiva-roja",
   "pelota-snack-interactiva_Azul": "pelota-snack-interactiva-azul",
   "dispensador-de-bolsas---diseno-cafe": "dispensador-de-bolsas-diseno-cafe",

@@ -575,6 +575,64 @@ const productos = {
       "🐾"
     ]
   },
+  "collar-isabelino-donut-dinosaurios-talla-m": {
+    "nombre": "Collar Isabelino Donut Dinosaurios - Talla M",
+    "precio": "$6.990",
+    "precioNum": 6990,
+    "audience": "Perros & Gatos",
+    "categoria": "Insumos Veterinarios",
+    "marca": "DF",
+    "tagline": "Recuperarse también puede ser dino-divertido.",
+    "descripcion": "Una alternativa acolchada al collar isabelino rígido, pensada para acompañar la recuperación de perros y gatos con mayor comodidad. Su forma de donut, suave tela de algodón y cierre ajustable permiten adaptarlo a tu peludo. Con estampado de dinosaurios de colores, hasta los días de descanso tienen un toque de personalidad.\n\nElige la talla según las medidas del collar y verifica que impida alcanzar la zona que necesita protección; úsalo según las indicaciones de tu veterinario.",
+    "caracTitulo": "Características",
+    "caracteristicas": [
+      "Diseño acolchado tipo donut con estampado de dinosaurios de colores",
+      "Talla M.",
+      "Diámetro mínimo del collar: 16 cm; diámetro máximo: 30 cm (según fabricante).",
+      "Material: tela de algodón.",
+      "Cierre ajustable con cordón.",
+      "Recomendado para perros y gatos.",
+      "No resistente al agua."
+    ],
+    "ingredientes": "",
+    "imagenes": [
+      "collar-isabelino-donut-dinosaurios.jpg",
+      "collar-isabelino-donut-dinosaurios-uso.jpg"
+    ],
+    "placeholders": [
+      "🐾",
+      "🐾"
+    ]
+  },
+  "collar-isabelino-donut-flamencos-talla-m": {
+    "nombre": "Collar Isabelino Donut Flamencos - Talla M",
+    "precio": "$6.990",
+    "precioNum": 6990,
+    "audience": "Perros & Gatos",
+    "categoria": "Insumos Veterinarios",
+    "marca": "DF",
+    "tagline": "Un descanso con estilo tropical.",
+    "descripcion": "Una alternativa acolchada al collar isabelino rígido, pensada para acompañar la recuperación de perros y gatos con mayor comodidad. Su forma de donut, suave tela de algodón y cierre ajustable permiten adaptarlo a tu peludo. Con estampado de flamencos rosados, hasta los días de descanso tienen un toque de personalidad.\n\nElige la talla según las medidas del collar y verifica que impida alcanzar la zona que necesita protección; úsalo según las indicaciones de tu veterinario.",
+    "caracTitulo": "Características",
+    "caracteristicas": [
+      "Diseño acolchado tipo donut con estampado de flamencos rosados",
+      "Talla M.",
+      "Diámetro mínimo del collar: 16 cm; diámetro máximo: 30 cm (según fabricante).",
+      "Material: tela de algodón.",
+      "Cierre ajustable con cordón.",
+      "Recomendado para perros y gatos.",
+      "No resistente al agua."
+    ],
+    "ingredientes": "",
+    "imagenes": [
+      "collar-isabelino-donut-flamencos.jpg",
+      "collar-isabelino-donut-flamencos-uso.jpg"
+    ],
+    "placeholders": [
+      "🐾",
+      "🐾"
+    ]
+  },
   "pelota-snack-interactiva_Roja": {
     "nombre": "Pelota Snack Interactiva — Roja",
     "precio": "$6.990",

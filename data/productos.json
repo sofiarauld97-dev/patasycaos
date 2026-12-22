@@ -568,6 +568,88 @@
     "tallaEnvio": "S"
   },
   {
+    "sku": "collar-isabelino-donut-dinosaurios-talla-m",
+    "slug": "collar-isabelino-donut-dinosaurios-talla-m",
+    "nombre": "Collar Isabelino Donut Dinosaurios - Talla M",
+    "precio": 6990,
+    "precioNum": 6990,
+    "precioDisplay": "$6.990",
+    "precioTexto": "$6.990",
+    "etiquetaProducto": "Insumos Veterinarios · Gatos · Perros",
+    "audience": "Perros & Gatos",
+    "categoria": "Insumos Veterinarios",
+    "marca": "DF",
+    "tagline": "Recuperarse también puede ser dino-divertido.",
+    "descripcion": "Una alternativa acolchada al collar isabelino rígido, pensada para acompañar la recuperación de perros y gatos con mayor comodidad. Su forma de donut, suave tela de algodón y cierre ajustable permiten adaptarlo a tu peludo. Con estampado de dinosaurios de colores, hasta los días de descanso tienen un toque de personalidad.\n\nElige la talla según las medidas del collar y verifica que impida alcanzar la zona que necesita protección; úsalo según las indicaciones de tu veterinario.",
+    "caracTitulo": "Características",
+    "caracteristicas": [
+      "Diseño acolchado tipo donut con estampado de dinosaurios de colores",
+      "Talla M.",
+      "Diámetro mínimo del collar: 16 cm; diámetro máximo: 30 cm (según fabricante).",
+      "Material: tela de algodón.",
+      "Cierre ajustable con cordón.",
+      "Recomendado para perros y gatos.",
+      "No resistente al agua."
+    ],
+    "ingredientes": "",
+    "imagenes": [
+      "/collar-isabelino-donut-dinosaurios.jpg",
+      "/collar-isabelino-donut-dinosaurios-uso.jpg"
+    ],
+    "placeholders": [
+      "🐾",
+      "🐾"
+    ],
+    "emoji": "🐾",
+    "disponible": true,
+    "stockId": "collar-isabelino-donut-dinosaurios-talla-m",
+    "tallaEnvio": "S",
+    "canonical": "https://patasycaos.cl/productos/collar-isabelino-donut-dinosaurios-talla-m",
+    "seoTitle": "Collar Isabelino Donut Dinosaurios - Talla M | Patas & Caos Chile",
+    "seoDescription": "Collar isabelino acolchado de dinosaurios, talla M, para perros y gatos. Tela de algodón y cierre ajustable. Patas & Caos Chile."
+  },
+  {
+    "sku": "collar-isabelino-donut-flamencos-talla-m",
+    "slug": "collar-isabelino-donut-flamencos-talla-m",
+    "nombre": "Collar Isabelino Donut Flamencos - Talla M",
+    "precio": 6990,
+    "precioNum": 6990,
+    "precioDisplay": "$6.990",
+    "precioTexto": "$6.990",
+    "etiquetaProducto": "Insumos Veterinarios · Gatos · Perros",
+    "audience": "Perros & Gatos",
+    "categoria": "Insumos Veterinarios",
+    "marca": "DF",
+    "tagline": "Un descanso con estilo tropical.",
+    "descripcion": "Una alternativa acolchada al collar isabelino rígido, pensada para acompañar la recuperación de perros y gatos con mayor comodidad. Su forma de donut, suave tela de algodón y cierre ajustable permiten adaptarlo a tu peludo. Con estampado de flamencos rosados, hasta los días de descanso tienen un toque de personalidad.\n\nElige la talla según las medidas del collar y verifica que impida alcanzar la zona que necesita protección; úsalo según las indicaciones de tu veterinario.",
+    "caracTitulo": "Características",
+    "caracteristicas": [
+      "Diseño acolchado tipo donut con estampado de flamencos rosados",
+      "Talla M.",
+      "Diámetro mínimo del collar: 16 cm; diámetro máximo: 30 cm (según fabricante).",
+      "Material: tela de algodón.",
+      "Cierre ajustable con cordón.",
+      "Recomendado para perros y gatos.",
+      "No resistente al agua."
+    ],
+    "ingredientes": "",
+    "imagenes": [
+      "/collar-isabelino-donut-flamencos.jpg",
+      "/collar-isabelino-donut-flamencos-uso.jpg"
+    ],
+    "placeholders": [
+      "🐾",
+      "🐾"
+    ],
+    "emoji": "🐾",
+    "disponible": true,
+    "stockId": "collar-isabelino-donut-flamencos-talla-m",
+    "tallaEnvio": "S",
+    "canonical": "https://patasycaos.cl/productos/collar-isabelino-donut-flamencos-talla-m",
+    "seoTitle": "Collar Isabelino Donut Flamencos - Talla M | Patas & Caos Chile",
+    "seoDescription": "Collar isabelino acolchado de flamencos, talla M, para perros y gatos. Tela de algodón y cierre ajustable. Patas & Caos Chile."
+  },
+  {
     "slug": "pelota-snack-interactiva-roja",
     "nombre": "Pelota Snack Interactiva — Roja",
     "seoTitle": "Pelota Snack Interactiva — Roja | Patas & Caos Chile",
