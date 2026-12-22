@@ -568,9 +568,31 @@ function validateCatalog(json){
   return {items,errors,warnings};
 }
 
+// Agrupa exclusivamente las filas que declaran un grupo de variantes.
+function agruparProductosPublicos(items) {
+  const publicos = [], grupos = new Map();
+  for (const p of items) {
+    if (!p.grupoVariante) { publicos.push(p); continue; }
+    let ficha = grupos.get(p.grupoVariante);
+    if (!ficha) {
+      ficha = {...p, sku:p.grupoVariante, stockId:p.grupoVariante,
+        nombre:p.nombrePublico, slug:p.slugPublico, variantes:[]};
+      grupos.set(p.grupoVariante, ficha);
+      publicos.push(ficha);
+    }
+    ficha.variantes.push({
+      label:p.labelVariante, sku:p.sku, stockId:p.stockId || p.sku,
+      precioNum:Number(p.precio ?? p.precioNum), precioDisplay:p.precioDisplay,
+      precio:p.precioDisplay, imagenes:p.imagenes, placeholders:p.placeholders || ['🐾'],
+      descripcion:p.descripcion, caracteristicas:p.caracteristicas, tallaEnvio:p.tallaEnvio
+    });
+  }
+  return publicos;
+}
+
 function buildFrontendCatalog(json){
   const catalog={};
-  for(const p of catalogItems(json)){
+  for(const p of agruparProductosPublicos(catalogItems(json))){
     const sku=String(p.sku??p.id??p.stockId??'').trim();
     if(!sku) continue;
     const price=Number(p.precio??p.precioNum);
@@ -595,24 +617,26 @@ function buildFrontendCatalog(json){
       precioOriginalNum:Number(p.precioOriginalNum??p.precioOriginal)||undefined,
       ahorro:p.ahorro||undefined,
       oferta:p.oferta===true||undefined,
-      cyber:p.cyber||undefined
+      cyber:p.cyber||undefined,
+      ...(p.grupoVariante ? {slug:p.slug,proseriesPeso:true,variantes:p.variantes.map(v=>({...v,imagenes:v.imagenes.map(normalizeImagePath)}))} : {})
     };
   }
   return catalog;
 }
 
 function buildSlugMap(json){
-  return Object.fromEntries(
-    catalogItems(json)
-      .map(p=>[String(p.sku??p.id??p.stockId??'').trim(),String(p.slug||'').trim()])
-      .filter(([sku,slug])=>sku&&slug)
-  );
+  const fichas = agruparProductosPublicos(catalogItems(json));
+  const mapa = Object.fromEntries(fichas.map(p=>[String(p.sku??p.id??p.stockId??'').trim(),String(p.slug||'').trim()]).filter(([sku,slug])=>sku&&slug));
+  for (const p of fichas) for (const v of p.variantes || []) mapa[v.stockId] = p.slug;
+  return mapa;
 }
 
 function buildGlobalJs(name,value){
-  return `// Generado automáticamente desde data/productos.json. No editar a mano.\n`+
+  let contenido = `// Generado automáticamente desde data/productos.json. No editar a mano.\n`+
     `const ${name} = ${JSON.stringify(value,null,2)};\n`+
     `if (typeof window !== 'undefined') window.${name} = ${name};\n`;
+  if (name === 'productos') contenido += `\nfor (const ficha of Object.values(productos)) {\n  if (!ficha.proseriesPeso) continue;\n  for (const v of ficha.variantes) Object.defineProperty(productos,v.stockId,{value:{...ficha,...v,nombre:ficha.nombre+' — '+v.label,variantes:undefined},enumerable:false,configurable:true,writable:true});\n}\n`;
+  return contenido;
 }
 
 function xmlEscape(value){
@@ -643,7 +667,7 @@ function buildSitemap(json){
     <priority>${priority}</priority>
   </url>`);
 
-  for(const p of catalogItems(json)){
+  for(const p of agruparProductosPublicos(catalogItems(json))){
     if(!p?.slug) continue;
     urls.push(
 `  <url>

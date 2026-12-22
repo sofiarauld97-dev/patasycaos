@@ -522,6 +522,7 @@ main{
   color:var(--terracota)!important;
   font-size:.62rem!important;
 }
+.sku-formato{padding:4px 8px;border-radius:7px;background:#E6F0E8;color:#315A3D;font-size:.72rem;font-weight:700;white-space:nowrap}
 .sku-precio{
   color:var(--texto)!important;
   font-size:.72rem!important;
@@ -829,6 +830,8 @@ async function cargarCatalogoProductos(){
       return {
         id,
         nombre:String(p.nombre||id).trim(),
+        nombrePublico:p.grupoVariante ? String(p.nombrePublico||p.nombre||id).trim() : '',
+        formato:p.grupoVariante ? String(p.labelVariante||'').trim() : '',
         cat:String(p.categoria||'Sin categoría').trim(),
         precio:formatearPrecioInventario(p),
         img:normalizarRutaImagen(imagenes[0]||p.imagen||''),
@@ -1039,9 +1042,10 @@ function renderLista() {
         ? `<img class="sku-img" src="${sku.img}" alt="${sku.nombre}" loading="lazy" onerror="this.outerHTML='<div class=&quot;sku-img-placeholder&quot;>${sku.emoji}</div>'">`
         : `<div class="sku-img-placeholder">${sku.emoji}</div>`}
       <div class="sku-info">
-        <div class="sku-nombre">${sku.nombre}</div>
+        <div class="sku-nombre">${sku.nombrePublico || sku.nombre}</div>
         <div class="sku-meta">
           <span class="sku-cat">${sku.cat}</span>
+          ${sku.formato ? `<span class="sku-formato">${sku.formato}</span>` : ''}
           <span class="sku-precio">${sku.precio}</span>
         </div>
       </div>

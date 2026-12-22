@@ -4,6 +4,8 @@
 
   let productQty = 1;
   let productStock = null;
+  let stockRequest = 0;
+  let selectionRevision = 0;
 
   function normalizeSearchText(value) {
     return String(value || '')
@@ -363,6 +365,9 @@
   };
 
   async function loadCurrentProductStock() {
+    const requestedId = CURRENT_PRODUCT.id;
+    const request = ++stockRequest;
+    const isCurrent = () => request === stockRequest && CURRENT_PRODUCT.id === requestedId;
     try {
       const response = await fetch('/api/stock-get?t=' + Date.now(), { cache: 'no-store' });
       if (!response.ok) throw new Error('No se pudo consultar el stock');
@@ -370,25 +375,29 @@
       const data = await response.json();
       const stock = data?.stock || data || {};
 
-      if (stock && Object.prototype.hasOwnProperty.call(stock, CURRENT_PRODUCT.id)) {
-        productStock = Math.max(0, Number(stock[CURRENT_PRODUCT.id]) || 0);
+      if (!isCurrent()) return;
+      if (stock && Object.prototype.hasOwnProperty.call(stock, requestedId)) {
+        productStock = Math.max(0, Number(stock[requestedId]) || 0);
         localStorage.setItem('pac_stock', JSON.stringify(stock));
       }
     } catch (error) {
+      if (!isCurrent()) return;
       try {
         const cached = JSON.parse(localStorage.getItem('pac_stock') || '{}');
-        if (Object.prototype.hasOwnProperty.call(cached, CURRENT_PRODUCT.id)) {
-          productStock = Math.max(0, Number(cached[CURRENT_PRODUCT.id]) || 0);
+        if (Object.prototype.hasOwnProperty.call(cached, requestedId)) {
+          productStock = Math.max(0, Number(cached[requestedId]) || 0);
         }
       } catch (cacheError) {}
     }
 
-    updateQtyUI();
+    if (isCurrent()) updateQtyUI();
   }
 
   window.addCurrentProduct = async function addCurrentProduct() {
     pacApplyOfferToCurrentProduct();
+    const revision = selectionRevision;
     await loadCurrentProductStock();
+    if (revision !== selectionRevision) return;
 
     const alreadyInCart = currentCartQty();
     const available = productStock === null ? 99 : Math.max(0, productStock - alreadyInCart);
@@ -462,7 +471,46 @@
     }
   };
 
+  function setupProductVariants() {
+    if (typeof CURRENT_PRODUCT_VARIANTS === 'undefined' || !CURRENT_PRODUCT_VARIANTS.length) return;
+    const box = document.getElementById('pac-formatos');
+    if (!box) return;
+    const buttons = Array.from(box.querySelectorAll('[data-formato-index]'));
+    function selectVariant(index) {
+      const v = CURRENT_PRODUCT_VARIANTS[index];
+      if (!v) return;
+      ++selectionRevision;
+      ++stockRequest;
+      productQty = 1;
+      productStock = null;
+      Object.assign(CURRENT_PRODUCT, {id:v.id,stockId:v.id,name:v.name,price:v.price,img:v.img,tallaEnvio:v.tallaEnvio});
+      buttons.forEach((b,i) => { b.classList.toggle('activo',i===index); b.setAttribute('aria-pressed',String(i===index)); });
+      const priceBox = document.querySelector('.product-info .product-price');
+      if (priceBox) priceBox.textContent = '$'+v.price.toLocaleString('es-CL');
+      const desc = document.querySelector('.product-info .product-description');
+      if (desc && v.descripcion) {desc.textContent=v.descripcion;desc.style.whiteSpace='pre-line';}
+      const panel = document.getElementById('product-panel-0');
+      if (panel && Array.isArray(v.caracteristicas)) {
+        const ul=document.createElement('ul');
+        for (const item of v.caracteristicas) {const li=document.createElement('li');li.textContent=item;ul.appendChild(li);}
+        panel.replaceChildren(ul);
+      }
+      const img=document.getElementById('product-main-img');
+      if(img && v.img) img.src=v.img;
+      const message=document.getElementById('product-msg');
+      if(message) message.textContent='';
+      updateQtyUI();
+      loadCurrentProductStock();
+    }
+    buttons.forEach((button,i)=>button.addEventListener('click',()=>selectVariant(i)));
+    // Stock and price initial values are those of the first selected SKU.
+    const requested = new URLSearchParams(window.location.search).get('formato');
+    const index = CURRENT_PRODUCT_VARIANTS.findIndex(v=>v.label===requested);
+    if (index>0) selectVariant(index);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    setupProductVariants();
     pacRenderProductOffer();
     pacRenderCurrentPreorder();
     updateQtyUI();

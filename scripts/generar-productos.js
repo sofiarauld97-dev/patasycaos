@@ -199,6 +199,12 @@ function construirJsonLd(p) {
     }
   };
 
+  if (p.variantes?.length) {
+    data.offers = p.variantes.map(v => ({
+      '@type':'Offer',url:`${SITE_URL}/productos/${p.slug}`,priceCurrency:'CLP',
+      price:String(v.precioNum),name:v.label,itemCondition:'https://schema.org/NewCondition'
+    }));
+  }
   return JSON.stringify(data);
 }
 
@@ -211,7 +217,17 @@ function generarHtml(p, plantilla, headerHtml, footerHtml) {
   // El stock usa un identificador estable. Si el producto define stockId,
   // se usa ese valor; si no, se mantiene compatibilidad con los SKU actuales.
   const stockId = String(p.stockId || p.sku || p.slug).trim();
-  const currentProductJs = `const CURRENT_PRODUCT={id:${JSON.stringify(stockId)},name:${JSON.stringify(p.nombre)},price:${p.precio},img:${JSON.stringify(imagenPrincipal)}};`;
+  const variantes = Array.isArray(p.variantes) ? p.variantes : [];
+  const opciones = variantes.map(v => ({
+    label:v.label, id:v.stockId, stockId:v.stockId, name:p.nombre+' — '+v.label,
+    price:v.precioNum, img:normalizarImagen(v.imagenes[0]), tallaEnvio:v.tallaEnvio,
+    descripcion:v.descripcion, caracteristicas:v.caracteristicas
+  }));
+  const inicial = opciones[0];
+  const currentProductJs = inicial
+    ? `const CURRENT_PRODUCT=${JSON.stringify({id:inicial.id,stockId:inicial.stockId,name:inicial.name,price:inicial.price,img:inicial.img,tallaEnvio:inicial.tallaEnvio}).replace(/</g,'\\u003c')};\nconst CURRENT_PRODUCT_VARIANTS=${JSON.stringify(opciones).replace(/</g,'\\u003c')};`
+    : `const CURRENT_PRODUCT={id:${JSON.stringify(stockId)},name:${JSON.stringify(p.nombre)},price:${p.precio},img:${JSON.stringify(imagenPrincipal)}};`;
+  const selector = opciones.length ? `<fieldset class="pac-formatos" id="pac-formatos"><legend>Formato</legend><div class="pac-formatos-opciones">${opciones.map((v,i)=>`<button type="button" class="pac-formato-btn${i===0?' activo':''}" data-formato-index="${i}" aria-pressed="${i===0?'true':'false'}">${escapeHtml(v.label)}</button>`).join('')}</div></fieldset>` : '';
 
   const reemplazos = {
     '__SEO_TITLE__': escapeHtml(p.seoTitle),
@@ -229,6 +245,7 @@ function generarHtml(p, plantilla, headerHtml, footerHtml) {
     '__PRODUCT_TAG__': escapeHtml(p.etiquetaProducto || ''),
     '__PRODUCT_NAME__': escapeHtml(p.nombre),
     '__PRODUCT_PRICE_DISPLAY__': escapeHtml(p.precioDisplay),
+    '__PRODUCT_VARIANTS_HTML__': selector,
     '__PRODUCT_DESCRIPTION__': escapeHtmlConSaltos(p.descripcion || p.seoDescription),
     '__TABS_NAV_HTML__': nav,
     '__TABS_PANELS_HTML__': panels,
@@ -257,6 +274,28 @@ function normalizarImagen(img) {
     : '/' + String(img);
 }
 
+// Agrupa exclusivamente las filas que declaran un grupo de variantes.
+function agruparProductosPublicos(items) {
+  const publicos = [], grupos = new Map();
+  for (const p of items) {
+    if (!p.grupoVariante) { publicos.push(p); continue; }
+    let ficha = grupos.get(p.grupoVariante);
+    if (!ficha) {
+      ficha = {...p, sku:p.grupoVariante, stockId:p.grupoVariante,
+        nombre:p.nombrePublico, slug:p.slugPublico, variantes:[]};
+      grupos.set(p.grupoVariante, ficha);
+      publicos.push(ficha);
+    }
+    ficha.variantes.push({
+      label:p.labelVariante, sku:p.sku, stockId:p.stockId || p.sku,
+      precioNum:Number(p.precio ?? p.precioNum), precioDisplay:p.precioDisplay,
+      precio:p.precioDisplay, imagenes:p.imagenes, placeholders:p.placeholders || ['🐾'],
+      descripcion:p.descripcion, caracteristicas:p.caracteristicas, tallaEnvio:p.tallaEnvio
+    });
+  }
+  return publicos;
+}
+
 function construirCatalogoFrontend(productos) {
   const catalogo = {};
   for (const p of productos) {
@@ -281,21 +320,25 @@ function construirCatalogoFrontend(productos) {
         ? p.placeholders
         : (p.imagenes || []).map(() => p.emoji || '🐾'),
       ahorro: p.ahorro || undefined,
-      cyber: p.cyber || undefined
+      cyber: p.cyber || undefined,
+      ...(p.grupoVariante ? {slug:p.slug, proseriesPeso:true, variantes:p.variantes.map(v=>({...v,imagenes:v.imagenes.map(normalizarImagen)}))} : {})
     };
   }
   return catalogo;
 }
 
 function construirMapaSlugs(productos) {
-  return Object.fromEntries(productos.map(p => [String(p.stockId || p.sku || p.slug).trim(), p.slug]));
+  const mapa = Object.fromEntries(productos.map(p => [String(p.stockId || p.sku || p.slug).trim(), p.slug]));
+  for (const p of productos) for (const v of p.variantes || []) mapa[v.stockId] = p.slug;
+  return mapa;
 }
 
 function escribirJsGlobal(ruta, nombreGlobal, valor) {
-  const contenido =
+  let contenido =
     `// Generado automáticamente desde data/productos.json. No editar a mano.\n` +
     `const ${nombreGlobal} = ${JSON.stringify(valor, null, 2)};\n` +
     `if (typeof window !== 'undefined') window.${nombreGlobal} = ${nombreGlobal};\n`;
+  if (nombreGlobal === 'productos') contenido += `\nfor (const ficha of Object.values(productos)) {\n  if (!ficha.proseriesPeso) continue;\n  for (const v of ficha.variantes) Object.defineProperty(productos,v.stockId,{value:{...ficha,...v,nombre:ficha.nombre+' — '+v.label,variantes:undefined},enumerable:false,configurable:true,writable:true});\n}\n`;
   fs.writeFileSync(ruta, contenido, 'utf-8');
 }
 
@@ -420,7 +463,13 @@ function main() {
   // Valida estructura, duplicados y consistencia antes de escribir archivos.
   validarCatalogoCompleto(productosTodos);
 
-  let productos = [...productosTodos];
+  const productosPublicos = agruparProductosPublicos(productosTodos);
+  for (const p of productosPublicos) {
+    if (!p.grupoVariante) continue;
+    if (!p.nombre || !p.slug || p.variantes.length < 2 || new Set(p.variantes.map(v=>v.label)).size !== p.variantes.length) throw new Error('Variantes inválidas: '+p.sku);
+  }
+  validarCatalogoCompleto(productosPublicos);
+  let productos = [...productosPublicos];
 
   if (soloSlug) productos = productos.filter(p => p.slug === soloSlug);
   if (soloTest) productos = productos.filter(p => p.test === true);
@@ -442,11 +491,20 @@ function main() {
     generados++;
   }
 
+  // Borra exclusivamente las fichas antiguas por formato cuando la ficha agrupada ya existe.
+  for (const fila of productosTodos) {
+    if (!fila.grupoVariante || !/^[a-z0-9-]+$/.test(fila.slug) || !/^[a-z0-9-]+$/.test(fila.slugPublico) || fila.slug===fila.slugPublico) continue;
+    if (fs.existsSync(path.join(OUTPUT_DIR, fila.slugPublico+'.html'))) {
+      const antigua=path.join(OUTPUT_DIR, fila.slug+'.html');
+      if(fs.existsSync(antigua)) fs.unlinkSync(antigua);
+    }
+  }
+
   // Siempre sincroniza el catálogo completo, incluso cuando se genera
   // una sola ficha con --slug. tienda.html consume estos dos archivos.
-  sincronizarCatalogo(productosTodos);
+  sincronizarCatalogo(productosPublicos);
 
-  console.log(`\nTotal generado: ${generados} de ${productosTodos.length} producto(s) en data/productos.json`);
+  console.log(`\nTotal generado: ${generados} de ${productosPublicos.length} fichas públicas`);
 }
 
 main();

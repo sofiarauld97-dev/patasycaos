@@ -183,6 +183,14 @@
 }
 </style>
 
+<style>
+.pac-formatos{border:0;padding:0;margin:1rem 0 1.1rem;min-width:0}
+.pac-formatos legend{font-family:Poppins,sans-serif;font-size:.82rem;font-weight:700;color:#1A1A1A;margin:0 0 .45rem}
+.pac-formatos-opciones{display:flex;gap:.6rem;flex-wrap:wrap}
+.pac-formato-btn{background:#fff;border:1.5px solid rgba(28,16,7,.2);border-radius:10px;padding:.65rem 1.05rem;font:600 .85rem Poppins,sans-serif;color:#1A1A1A;cursor:pointer}
+.pac-formato-btn.activo{border-color:#C4622D;background:#F5ECD7;color:#C4622D}
+.pac-formato-btn:focus-visible{outline:2px solid #4A7C59;outline-offset:3px}
+</style>
 </head>
 <body>
 __HEADER__
@@ -191,6 +199,7 @@ __HEADER__
 <div class="product-page-grid">
 <div class="product-gallery"><img alt="__GALLERY_ALT__" class="product-gallery-main" id="product-main-img" src="__GALLERY_MAIN_IMG__">__THUMBS_HTML__</div>
 <div class="product-info"><span class="product-tag">__PRODUCT_TAG__</span><h1>__PRODUCT_NAME__</h1><div class="product-price">__PRODUCT_PRICE_DISPLAY__</div><p class="product-description">__PRODUCT_DESCRIPTION__</p>
+__PRODUCT_VARIANTS_HTML__
 <div class="product-buy">
 <div class="product-qty-selector" aria-label="Seleccionar cantidad">
   <button id="product-qty-minus" type="button" onclick="changeProductPageQty(-1)" aria-label="Disminuir cantidad">−</button>
