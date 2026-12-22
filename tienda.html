@@ -1119,7 +1119,7 @@ function pacPreventaSku(productoId, varianteLabel) {
 function checkStockCard(id, stock) {
   const p = productos[id];
   if (!p) return true;
-  if (p.proseriesPeso) return p.variantes.some(v => stock[v.stockId] == null || Number(stock[v.stockId]) > 0);
+  if (p.proseriesPeso) return p.variantes.some(v => Number(stock[v.stockId] ?? 0) > 0);
   if (p.variantes) return p.variantes.some(v => (stock[id + '_' + v.label] ?? 0) > 0);
   return (stock[id] ?? 0) > 0;
 }
@@ -1794,7 +1794,7 @@ function abrirModal(productoId) {
     p.variantes.forEach((v, idx) => {
       const btn = document.createElement('button');
       const skuKey = productoId + '_' + v.label;
-      const enStock = p.proseriesPeso ? (stock[skuKey] == null || Number(stock[skuKey]) > 0) : stock[skuKey] !== 0;
+      const enStock = p.proseriesPeso ? (Number(stock[skuKey] ?? 0) > 0) : stock[skuKey] !== 0;
       const preventa = pacGetPreventa(skuKey);
       btn.className = 'modal-variante-btn' + (idx === 0 ? ' activo' : '');
       btn.textContent = enStock
@@ -1804,7 +1804,7 @@ function abrirModal(productoId) {
       btn.onclick = () => { if (enStock) seleccionarVariante(idx); };
       opcionesEl.appendChild(btn);
     });
-    const primerDisponible = p.variantes.findIndex((v) => p.proseriesPeso ? (getStock()[v.stockId] == null || Number(getStock()[v.stockId]) > 0) : getStock()[productoId + '_' + v.label] !== 0);
+    const primerDisponible = p.variantes.findIndex((v) => p.proseriesPeso ? (Number(getStock()[v.stockId] ?? 0) > 0) : getStock()[productoId + '_' + v.label] !== 0);
     varianteActualIdx = Math.max(0, primerDisponible);
     document.querySelectorAll('.modal-variante-btn').forEach((btn, i) => btn.classList.toggle('activo', i === varianteActualIdx));
     construirGaleria(p.variantes[varianteActualIdx]);
@@ -1890,7 +1890,7 @@ function actualizarFormatoProSeries() {
   const lista = document.getElementById('modalCaracLista');
   lista.textContent = '';
   (v.caracteristicas || []).forEach(item => { const li = document.createElement('li'); li.textContent = item; lista.appendChild(li); });
-  document.getElementById('modalBtnCarrito').disabled = getStock()[v.stockId] != null && Number(getStock()[v.stockId]) <= 0;
+  document.getElementById('modalBtnCarrito').disabled = !(Number(getStock()[v.stockId] ?? 0) > 0);
 }
 function construirGaleria(fuente) {
   const thumbsEl = document.getElementById('modalThumbnails'); thumbsEl.innerHTML = '';
@@ -1930,7 +1930,7 @@ function agregarAlCarritoDesdeModal() {
     nombreCompleto += ' — ' + v.label; fuenteActual = v; skuKey = productoActual.id + '_' + v.label;
   }
   const stock = getStock();
-  if (stock[skuKey] === 0 || (productoActual.proseriesPeso && stock[skuKey] != null && Number(stock[skuKey]) <= 0)) { const btn = document.getElementById('modalBtnCarrito'); btn.textContent = 'Agotado 😢'; btn.style.background = '#c0392b'; setTimeout(() => { btn.textContent = 'Añadir al carrito'; btn.style.background = ''; }, 2000); return; }
+  if (stock[skuKey] === 0 || (productoActual.proseriesPeso && !(Number(stock[skuKey] ?? 0) > 0))) { const btn = document.getElementById('modalBtnCarrito'); btn.textContent = 'Agotado 😢'; btn.style.background = '#c0392b'; setTimeout(() => { btn.textContent = 'Añadir al carrito'; btn.style.background = ''; }, 2000); return; }
   const imgCarrito = fuenteActual.imagenes?.[0] || '';
   const preventa = pacGetPreventa(skuKey);
   addToCart({
@@ -2047,10 +2047,13 @@ if (carritoParam === '1') setTimeout(() => { if (typeof toggleCart === 'function
 
 (async () => {
   try {
-    const r = await fetch('/api/stock-get');
+    const r = await fetch('/api/stock-get?t=' + Date.now(), {cache:'no-store'});
+    if (!r.ok) throw new Error('No se pudo consultar el stock');
     const data = await r.json();
-    if (data && data.stock && Object.keys(data.stock).length > 0) {
-      localStorage.setItem('pac_stock', JSON.stringify(data.stock));
+    let stockRemoto = data?.stock;
+    if (typeof stockRemoto === 'string') stockRemoto = JSON.parse(stockRemoto);
+    if (stockRemoto && typeof stockRemoto === 'object' && !Array.isArray(stockRemoto)) {
+      localStorage.setItem('pac_stock', JSON.stringify(stockRemoto));
     }
   } catch(e) {}
   generarTarjetas(); // siempre se repinta con el stock real más reciente disponible

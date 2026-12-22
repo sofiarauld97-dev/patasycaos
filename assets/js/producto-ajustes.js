@@ -366,6 +366,7 @@
 
   async function loadCurrentProductStock() {
     const requestedId = CURRENT_PRODUCT.id;
+    const esVariante = typeof CURRENT_PRODUCT_VARIANTS !== 'undefined' && CURRENT_PRODUCT_VARIANTS.length > 0;
     const request = ++stockRequest;
     const isCurrent = () => request === stockRequest && CURRENT_PRODUCT.id === requestedId;
     try {
@@ -373,12 +374,16 @@
       if (!response.ok) throw new Error('No se pudo consultar el stock');
 
       const data = await response.json();
-      const stock = data?.stock || data || {};
+      let stock = data?.stock || data || {};
+      if (typeof stock === 'string') stock = JSON.parse(stock);
 
       if (!isCurrent()) return;
       if (stock && Object.prototype.hasOwnProperty.call(stock, requestedId)) {
         productStock = Math.max(0, Number(stock[requestedId]) || 0);
         localStorage.setItem('pac_stock', JSON.stringify(stock));
+      } else if (esVariante) {
+        productStock = 0;
+        if (stock && typeof stock === 'object' && !Array.isArray(stock)) localStorage.setItem('pac_stock', JSON.stringify(stock));
       }
     } catch (error) {
       if (!isCurrent()) return;
@@ -386,8 +391,8 @@
         const cached = JSON.parse(localStorage.getItem('pac_stock') || '{}');
         if (Object.prototype.hasOwnProperty.call(cached, requestedId)) {
           productStock = Math.max(0, Number(cached[requestedId]) || 0);
-        }
-      } catch (cacheError) {}
+        } else if (esVariante) productStock = 0;
+      } catch (cacheError) { if (esVariante) productStock = 0; }
     }
 
     if (isCurrent()) updateQtyUI();
@@ -482,7 +487,7 @@
       ++selectionRevision;
       ++stockRequest;
       productQty = 1;
-      productStock = null;
+      productStock = 0; // No habilitar la compra del formato hasta confirmar stock.
       Object.assign(CURRENT_PRODUCT, {id:v.id,stockId:v.id,name:v.name,price:v.price,img:v.img,tallaEnvio:v.tallaEnvio});
       buttons.forEach((b,i) => { b.classList.toggle('activo',i===index); b.setAttribute('aria-pressed',String(i===index)); });
       const priceBox = document.querySelector('.product-info .product-price');
@@ -510,6 +515,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    if (typeof CURRENT_PRODUCT_VARIANTS !== 'undefined' && CURRENT_PRODUCT_VARIANTS.length) productStock = 0;
     setupProductVariants();
     pacRenderProductOffer();
     pacRenderCurrentPreorder();
