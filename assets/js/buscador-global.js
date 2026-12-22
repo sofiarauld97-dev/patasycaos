@@ -1,4 +1,4 @@
-/* PATAS & CAOS — Buscador global v10 | resultados adaptados a móvil */
+/* PATAS & CAOS — Buscador global v11 | fichas públicas agrupadas y resultados adaptados a móvil */
 (function () {
   'use strict';
 
@@ -255,8 +255,75 @@
     }
   }
 
+  // Los SKU por formato permanecen separados en el inventario.
+  // Para buscar, construimos una vista pública sin modificar el catálogo original.
+  function agruparResultados(catalogoOriginal) {
+    const resultados = [];
+    const grupos = new Map();
+
+    function precioNumerico(p) {
+      const valor = p?.precioNum ?? p?.precio;
+      const n = typeof valor === 'string'
+        ? Number(valor.replace(/[^0-9]/g, ''))
+        : Number(valor);
+      if (Number.isFinite(n) && n > 0) return n;
+      const display = Number(String(p?.precioDisplay || p?.precioTexto || '').replace(/[^0-9]/g, ''));
+      return display > 0 ? display : Infinity;
+    }
+
+    for (const [id, producto] of Object.entries(catalogoOriginal)) {
+      if (!producto) continue;
+      const grupo = producto.grupoVariante ||
+        (producto.proseriesPeso && Array.isArray(producto.variantes) ? id : '');
+      const slugPublico = producto.slugPublico ||
+        (producto.proseriesPeso && Array.isArray(producto.variantes) ? producto.slug : '');
+      if (!grupo || !slugPublico) {
+        resultados.push({ id, producto, miembros: [] });
+        continue;
+      }
+
+      let resultado = grupos.get(grupo);
+      if (!resultado) {
+        resultado = {
+          id: grupo,
+          producto: {
+            ...producto,
+            nombre: producto.nombrePublico || producto.nombre,
+            slug: slugPublico,
+            slugPublico,
+            precioDesde: true
+          },
+          miembros: [],
+          minimo: Infinity
+        };
+        grupos.set(grupo, resultado);
+        resultados.push(resultado);
+      }
+      resultado.miembros.push({ id, producto });
+      const precios = [precioNumerico(producto)];
+      if (Array.isArray(producto.variantes)) {
+        precios.push(...producto.variantes.map(precioNumerico));
+        for (const variante of producto.variantes) {
+          resultado.miembros.push({
+            id: variante.stockId || variante.sku || id,
+            producto: { ...producto, ...variante, nombre: resultado.producto.nombre + ' — ' + (variante.label || '') }
+          });
+        }
+      }
+      resultado.minimo = Math.min(resultado.minimo, ...precios);
+      if (Number.isFinite(resultado.minimo)) {
+        const precio = '$' + Math.round(resultado.minimo).toLocaleString('es-CL');
+        resultado.producto.precioNum = resultado.minimo;
+        resultado.producto.precio = resultado.minimo;
+        resultado.producto.precioDisplay = precio;
+        resultado.producto.precioTexto = precio;
+      }
+    }
+    return resultados;
+  }
+
   function slugProducto(id, producto) {
-    return producto?.slug || window.PRODUCT_SLUGS?.[id] || id;
+    return producto?.slugPublico || producto?.slug || window.PRODUCT_SLUGS?.[id] || id;
   }
 
   function imagenProducto(producto) {
@@ -335,7 +402,7 @@
     drop.style.display = 'none';
   }
 
-  window.runSearch = function runSearch(valor) {
+  function buscarGlobal(valor) {
     const drop = document.getElementById('nav-drop');
     if (!drop) return;
 
@@ -345,8 +412,14 @@
       return;
     }
 
-    const resultados = Object.entries(catalogo())
-      .map(([id, producto]) => ({ id, producto, score: puntaje(id, producto, consulta) }))
+    const resultados = agruparResultados(catalogo())
+      .map(({ id, producto, miembros }) => ({
+        id, producto,
+        score: Math.max(
+          puntaje(id, producto, consulta),
+          ...miembros.map(m => puntaje(m.id, m.producto, consulta))
+        )
+      }))
       .filter(item => item.score > 0)
       .sort((a, b) => b.score - a.score)
       .slice(0, 7);
@@ -360,7 +433,8 @@
     drop.innerHTML = resultados.map(({ id, producto }) => {
       const slug = slugProducto(id, producto);
       const img = imagenProducto(producto);
-      const precio = precioProducto(producto);
+      const precioBase = precioProducto(producto);
+      const precio = precioBase && producto.precioDesde ? 'Desde ' + precioBase : precioBase;
       return `
         <a class="nav-search-result" href="/productos/${encodeURIComponent(slug)}">
           <div class="s-img">
@@ -374,12 +448,16 @@
     }).join('');
 
     drop.style.display = 'block';
-  };
+  }
+
+  window.runSearch = buscarGlobal;
 
   async function iniciar() {
     inyectarEstilos();
     await cargarCatalogoRemoto();
 
+    // El buscador compartido debe prevalecer sobre los buscadores antiguos de cada página.
+    window.runSearch = buscarGlobal;
     const input = document.querySelector('.nav-search-wrap input');
     if (!input) return;
 
@@ -411,11 +489,11 @@
 
     input.addEventListener('input', e => {
       if (mobile()) wrap.classList.add('pac-search-expanded');
-      window.runSearch(e.target.value);
+      buscarGlobal(e.target.value);
     });
     input.addEventListener('focus', () => {
       if (mobile()) wrap.classList.add('pac-search-expanded');
-      if (normalizar(input.value).length >= 2) window.runSearch(input.value);
+      if (normalizar(input.value).length >= 2) buscarGlobal(input.value);
     });
     input.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
