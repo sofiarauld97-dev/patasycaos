@@ -785,6 +785,26 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <script src="/assets/js/site.js"></script>
 <script src="/products-data.js?v=ofertas-20260914"></script>
 
+<script id="pac-proseries-formatos">
+(() => {
+  if (typeof productos === 'undefined') return;
+  const formatos = ['2,72 kg', '12,9 kg'];
+  const bases = ["proseries-holistic", "proseries-puppy", "proseries-maintenance", "proseries-control-peso", "proseries-performance"];
+  bases.forEach(base => {
+    const variantes = formatos.map(label => {
+      const sku = base + '_' + label;
+      const p = productos[sku];
+      if (!p) return null;
+      return {...p, label, sku, precioNum: Number(p.precioNum ?? p.precio), precio: p.precioDisplay || ('$' + Number(p.precioNum ?? p.precio).toLocaleString('es-CL')), imagenes: p.imagenes || [], placeholders: p.placeholders || ['🐾']};
+    });
+    if (variantes.some(v => !v)) return;
+    const primero = variantes[0];
+    productos[base] = {...primero, nombre: primero.nombre, variantes, proseriesPeso: true};
+    formatos.forEach(label => { productos[base + '_' + label].proseriesOculta = true; });
+  });
+})();
+</script>
+
 <!-- Visibilidad del catálogo SOLO en tienda.html: no altera products-data.js ni productos.json. -->
 <script id="pac-tienda-productos-ocultos">
 (() => {
@@ -907,12 +927,12 @@ function runSearch(q) {
   if (!q.trim()) { drop.innerHTML=''; drop.style.display='none'; return; }
   const prods = typeof productos !== 'undefined' ? productos : {};
   const q2 = q.toLowerCase();
-  const matches = Object.entries(prods).filter(([id,p])=>!String(id).startsWith('pack-')&&!/^Pack\b/i.test(String(p?.nombre||''))&&p && p.nombre && (p.nombre.toLowerCase().includes(q2)||(p.descripcion||'').toLowerCase().includes(q2))).slice(0,6);
+  const matches = Object.entries(prods).filter(([id,p])=>!p?.proseriesOculta&&!String(id).startsWith('pack-')&&!/^Pack\b/i.test(String(p?.nombre||''))&&p && p.nombre && (p.nombre.toLowerCase().includes(q2)||(p.descripcion||'').toLowerCase().includes(q2))).slice(0,6);
   if (!matches.length) { drop.innerHTML='<p class="s-empty">Sin resultados</p>'; drop.style.display='block'; return; }
   drop.innerHTML = matches.map(([id,p])=>{
     const img = p.variantes ? p.variantes[0].imagenes[0] : (p.imagenes ? p.imagenes[0] : '');
     const ph = p.variantes ? p.variantes[0].placeholders[0] : (p.placeholders ? p.placeholders[0] : '🐾');
-    return `<a class="s-item" href="${productoUrl(id)}"><div class="s-img">${img?'<img src="'+img+'" style="width:100%;height:100%;object-fit:cover">':ph}</div><div><div class="s-nombre">${p.nombre}</div><div class="s-precio">${p.precio}</div></div></a>`;
+    return `<a class="s-item" href="${p.proseriesPeso ? '#' : productoUrl(id)}" ${p.proseriesPeso ? `onclick="event.preventDefault(); abrirModal('${id}');"` : ''}><div class="s-img">${img?'<img src="'+img+'" style="width:100%;height:100%;object-fit:cover">':ph}</div><div><div class="s-nombre">${p.nombre}</div><div class="s-precio">${p.precio}</div></div></a>`;
   }).join('');
   drop.style.display='block';
 }
@@ -1322,7 +1342,7 @@ function generarTarjetas() {
   // junto al último producto de su misma categoría y público objetivo.
   function construirOrdenCatalogo(){
     const resultado=ORDEN.filter(id=>productos[id]);
-    const nuevos=Object.keys(productos).filter(id=>!resultado.includes(id));
+    const nuevos=Object.keys(productos).filter(id=>!resultado.includes(id) && !productos[id]?.proseriesOculta);
 
     nuevos.forEach(idNuevo=>{
       const nuevo=productos[idNuevo]||{};
@@ -1461,7 +1481,12 @@ function generarTarjetas() {
   const ORDEN_MANUAL_PRODUCTOS = [
     "Calendario de Adviento para Perros 120g - Tasty Farm",
     "Calendario de Adviento para Gatos 120g - Cats Snack",
-    "Red Oak High Performance 15kg",
+    "Alimento para Perro High Performance 15kg - Red Oak",
+    "Alimento para Perro Holistic - ProSeries",
+    "Alimento para Perro Puppy - ProSeries",
+    "Alimento para Perro Maintenance - ProSeries",
+    "Alimento para Perro Control de Peso - ProSeries",
+    "Alimento para Perro Performance - ProSeries",
     "Sachet de Venado, Mijo & Arándano 125g - Belcando",
     "Sachet de Pato, Arroz & Arándano 125g - Belcando",
     "Sachet Menú de Carnes Senior 125g - Belcando",
@@ -1678,7 +1703,7 @@ function generarTarjetas() {
     const enStock = checkStockCard(id, stock);
     const card = document.createElement('div');
     card.className = 'prod-card' + (enStock ? '' : ' agotado');
-    card.addEventListener('click', () => { window.location.href = productoUrl(id); });
+    card.addEventListener('click', () => { if (p.proseriesPeso) abrirModal(id); else window.location.href = productoUrl(id); });
     const carrusel = crearCarrusel(imagenes, placeholders);
     const ofertaActual = (typeof PAC_OFERTAS !== 'undefined') ? PAC_OFERTAS[id] : null;
     // Badge y precio: detectar si es Cyber por p.,
@@ -1739,7 +1764,7 @@ function generarTarjetas() {
       '<div class="prod-footer">' + precioMostrar +
       '<button class="btn-add" id="' + btnId + '">' +
       (p.variantes
-        ? ((['collar-findmy', 'botella-portatil-para-perros', 'pelota-snack-interactiva'].some(c => id.startsWith(c)))
+        ? (p.proseriesPeso ? 'Elegir formato' : (['collar-findmy', 'botella-portatil-para-perros', 'pelota-snack-interactiva'].some(c => id.startsWith(c)))
           ? 'Elegir color'
           : 'Elegir sabor')
         : 'Añadir') +
@@ -1763,6 +1788,7 @@ let productoActual = null, varianteActualIdx = 0, imagenActualIdx = 0;
 
 function abrirModal(productoId) {
   const p = productos[productoId]; if (!p) return;
+  document.getElementById('modalBtnCarrito').disabled = false;
   productoActual = { ...p, id: productoId }; varianteActualIdx = 0; imagenActualIdx = 0;
   document.getElementById('modalNombre').textContent = p.nombre;
   document.getElementById('modalPrecio').textContent = p.precio;
@@ -1779,14 +1805,14 @@ function abrirModal(productoId) {
   const opcionesEl = document.getElementById('modalVariantesOpciones'); opcionesEl.innerHTML = '';
   const labelEl = document.getElementById('modalVariantesLabel');
   const esColor = ['collar-findmy', 'botella-portatil-para-perros', 'pelota-snack-interactiva'].some(c => productoId.startsWith(c));
-  if (labelEl) labelEl.textContent = esColor ? 'Color' : 'Sabor';
+  if (labelEl) labelEl.textContent = p.proseriesPeso ? 'Formato' : (esColor ? 'Color' : 'Sabor');
   if (p.variantes && p.variantes.length > 0) {
     variantesEl.classList.add('visible');
     const stock = getStock();
     p.variantes.forEach((v, idx) => {
       const btn = document.createElement('button');
       const skuKey = productoId + '_' + v.label;
-      const enStock = stock[skuKey] !== 0;
+      const enStock = p.proseriesPeso ? (stock[skuKey] ?? 0) > 0 : stock[skuKey] !== 0;
       const preventa = pacGetPreventa(skuKey);
       btn.className = 'modal-variante-btn' + (idx === 0 ? ' activo' : '');
       btn.textContent = enStock
@@ -1796,12 +1822,13 @@ function abrirModal(productoId) {
       btn.onclick = () => { if (enStock) seleccionarVariante(idx); };
       opcionesEl.appendChild(btn);
     });
-    const primerDisponible = p.variantes.findIndex((v) => getStock()[productoId + '_' + v.label] !== 0);
+    const primerDisponible = p.variantes.findIndex((v) => p.proseriesPeso ? (getStock()[productoId + '_' + v.label] ?? 0) > 0 : getStock()[productoId + '_' + v.label] !== 0);
     varianteActualIdx = Math.max(0, primerDisponible);
     document.querySelectorAll('.modal-variante-btn').forEach((btn, i) => btn.classList.toggle('activo', i === varianteActualIdx));
     construirGaleria(p.variantes[varianteActualIdx]);
     actualizarIngredientesModal(p, p.variantes[varianteActualIdx]?.label);
     actualizarPreventaModal();
+    actualizarFormatoProSeries();
   } else { variantesEl.classList.remove('visible'); construirGaleria(p); }
   document.getElementById('modalProducto').classList.add('activo');
   document.body.style.overflow = 'hidden';
@@ -1871,6 +1898,17 @@ function seleccionarVariante(idx) {
   construirGaleria(productoActual.variantes[idx]);
   actualizarIngredientesModal(productoActual, productoActual.variantes[idx].label);
   actualizarPreventaModal();
+  actualizarFormatoProSeries();
+}
+function actualizarFormatoProSeries() {
+  if (!productoActual?.proseriesPeso) return;
+  const v = productoActual.variantes[varianteActualIdx];
+  document.getElementById('modalPrecio').textContent = '$' + v.precioNum.toLocaleString('es-CL');
+  document.getElementById('modalDescripcion').textContent = v.descripcion;
+  const lista = document.getElementById('modalCaracLista');
+  lista.textContent = '';
+  (v.caracteristicas || []).forEach(item => { const li = document.createElement('li'); li.textContent = item; lista.appendChild(li); });
+  document.getElementById('modalBtnCarrito').disabled = (getStock()[v.sku] ?? 0) <= 0;
 }
 function construirGaleria(fuente) {
   const thumbsEl = document.getElementById('modalThumbnails'); thumbsEl.innerHTML = '';
@@ -1910,14 +1948,14 @@ function agregarAlCarritoDesdeModal() {
     nombreCompleto += ' — ' + v.label; fuenteActual = v; skuKey = productoActual.id + '_' + v.label;
   }
   const stock = getStock();
-  if (stock[skuKey] === 0) { const btn = document.getElementById('modalBtnCarrito'); btn.textContent = 'Agotado 😢'; btn.style.background = '#c0392b'; setTimeout(() => { btn.textContent = 'Añadir al carrito'; btn.style.background = ''; }, 2000); return; }
+  if (stock[skuKey] === 0 || (productoActual.proseriesPeso && (stock[skuKey] ?? 0) <= 0)) { const btn = document.getElementById('modalBtnCarrito'); btn.textContent = 'Agotado 😢'; btn.style.background = '#c0392b'; setTimeout(() => { btn.textContent = 'Añadir al carrito'; btn.style.background = ''; }, 2000); return; }
   const imgCarrito = fuenteActual.imagenes?.[0] || '';
   const preventa = pacGetPreventa(skuKey);
   addToCart({
-    id: productoActual.id + (productoActual.variantes ? '-' + varianteActualIdx : ''),
+    id: productoActual.proseriesPeso ? skuKey : productoActual.id + (productoActual.variantes ? '-' + varianteActualIdx : ''),
     stockId: skuKey,
     name: nombreCompleto,
-    price: productoActual.precioNum,
+    price: productoActual.proseriesPeso ? fuenteActual.precioNum : productoActual.precioNum,
     img: imagenCarritoDesdeProducto(imgCarrito),
     preventa: !!preventa,
     preventaFecha: preventa?.fecha || null,
